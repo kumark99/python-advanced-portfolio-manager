@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2>Portfolio Dashboard</h2>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="/portfolio/new" class="btn btn-success">+ Create New Portfolio</a>
+    </div>
+</div>
+
+<!-- Performance Indicators Legend -->
+<div class="card mb-3 legend-card">
+    <div class="card-header">
+        <i class="bi bi-info-circle"></i> Performance Indicators Guide
+        <button class="btn btn-sm btn-link float-end" type="button" data-bs-toggle="collapse" data-bs-target="#indicatorLegend">
+            Show/Hide
+        </button>
+    </div>
+    <div class="collapse" id="indicatorLegend">
+        <div class="card-body small">
+            <div class="row">
+                <div class="col-md-4">
+                    <strong>Total Return</strong>: Overall profit/loss percentage<br>
+                    <strong>CAGR</strong>: Compound Annual Growth Rate
+                </div>
+                <div class="col-md-4">
+                    <strong>Sharpe Ratio</strong>: Risk-adjusted return measure<br>
+                    <strong>Beta</strong>: Volatility relative to market
+                </div>
+                <div class="col-md-4">
+                    <strong>Max Drawdown</strong>: Largest peak-to-trough decline
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover theme-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Invested</th>
+                        <th>Current Value</th>
+                        <th>Daily PNL</th>
+                        <th>Weekly PNL</th>
+                        <th>Monthly PNL</th>
+                        <th>Quarterly PNL</th>
+                        <th>Half-Yearly PNL</th>
+                        <th>Yearly PNL</th>
+                        <th>Total PNL</th>
+                        <!-- Performance Indicator Columns with Tooltips -->
+                        <th>
+                            <span class="badge bg-primary indicator-badge" data-bs-toggle="tooltip" data-bs-placement="top" 
+                                  data-bs-html="true"
+                                  title="<strong>Total Return</strong><br>The overall percentage gain or loss on your investment.<br><br><span class='text-success'>✓ Good:</span> Positive returns (>0%)<br><span class='text-danger'>✗ Bad:</span> Negative returns (<0%)<br><br><em>Higher is better. Compare with benchmark (S&P 500 ~10% annually)</em>">
+                                Total Return <i class="bi bi-info-circle-fill"></i>
+                            </span>
+                        </th>
+                        <th>
+                            <span class="badge bg-success indicator-badge" data-bs-toggle="tooltip" data-bs-placement="top"
+                                  data-bs-html="true"
+                                  title="<strong>CAGR (Compound Annual Growth Rate)</strong><br>Annualized rate of return assuming profits are reinvested.<br><br><span class='text-success'>✓ Good:</span> >10% (beating market)<br><span class='text-warning'>⚠ Average:</span> 5-10%<br><span class='text-danger'>✗ Bad:</span> <5% or negative<br><br><em>Smooths out volatility to show true annual growth</em>">
+                                CAGR <i class="bi bi-info-circle-fill"></i>
+                            </span>
+                        </th>
+                        <th>
+                            <span class="badge bg-info indicator-badge" data-bs-toggle="tooltip" data-bs-placement="top"
+                                  data-bs-html="true"
+                                  title="<strong>Sharpe Ratio</strong><br>Risk-adjusted return. Measures excess return per unit of risk.<br><br><span class='text-success'>✓ Excellent:</span> >2.0<br><span class='text-success'>✓ Good:</span> 1.0 - 2.0<br><span class='text-warning'>⚠ Average:</span> 0.5 - 1.0<br><span class='text-danger'>✗ Poor:</span> <0.5<br><br><em>Higher = better risk-adjusted returns</em>">
+                                Sharpe <i class="bi bi-info-circle-fill"></i>
+                            </span>
+                        </th>
+                        <th>
+                            <span class="badge bg-warning text-dark indicator-badge" data-bs-toggle="tooltip" data-bs-placement="top"
+                                  data-bs-html="true"
+                                  title="<strong>Beta (β)</strong><br>Measures volatility relative to the market (S&P 500 = 1.0).<br><br><span class='text-info'>β = 1.0:</span> Moves with market<br><span class='text-warning'>β > 1.0:</span> More volatile than market<br><span class='text-success'>β < 1.0:</span> Less volatile than market<br><br><em>Lower beta = more stable but potentially lower returns</em>">
+                                Beta <i class="bi bi-info-circle-fill"></i>
+                            </span>
+                        </th>
+                        <th>
+                            <span class="badge bg-danger indicator-badge" data-bs-toggle="tooltip" data-bs-placement="top"
+                                  data-bs-html="true"
+                                  title="<strong>Max Drawdown</strong><br>The largest peak-to-trough decline in portfolio value.<br><br><span class='text-success'>✓ Good:</span> >-10% (minimal losses)<br><span class='text-warning'>⚠ Moderate:</span> -10% to -20%<br><span class='text-danger'>✗ High Risk:</span> <-20%<br><br><em>Closer to 0% is better. Shows worst-case loss scenario</em>">
+                                Max DD <i class="bi bi-info-circle-fill"></i>
+                            </span>
+                        </th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in portfolios %}
+                    <tr>
+                        <td><a href="/portfolio/{{ p.id }}" class="text-decoration-none fw-bold">{{ p.name }}</a></td>
+                        <td class="text-info fw-bold" data-bs-toggle="tooltip" title="Amount Invested">
+                            {{ "{:,.2f}".format(p.performance.invested_amount) }}
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.performance.current_value >= p.performance.invested_amount else 'pnl-neg' }} fw-bold" 
+                            data-bs-toggle="tooltip" title="Current Portfolio Value">
+                            {{ "{:,.2f}".format(p.performance.current_value) }}
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.metrics.daily >= 0 else 'pnl-neg' }}"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Daily Change</strong><br>{{ '{:,.2f}'.format(p.metrics_actual.daily) }}">
+                            {{ "%.2f"|format(p.metrics.daily) }}%
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.metrics.weekly >= 0 else 'pnl-neg' }}"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Weekly Change</strong><br>{{ '{:,.2f}'.format(p.metrics_actual.weekly) }}">
+                            {{ "%.2f"|format(p.metrics.weekly) }}%
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.metrics.monthly >= 0 else 'pnl-neg' }}"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Monthly Change</strong><br>{{ '{:,.2f}'.format(p.metrics_actual.monthly) }}">
+                            {{ "%.2f"|format(p.metrics.monthly) }}%
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.metrics.quarterly >= 0 else 'pnl-neg' }}"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Quarterly Change</strong><br>{{ '{:,.2f}'.format(p.metrics_actual.quarterly) }}">
+                            {{ "%.2f"|format(p.metrics.quarterly) }}%
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.metrics.halfyearly >= 0 else 'pnl-neg' }}"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Half-Yearly Change</strong><br>{{ '{:,.2f}'.format(p.metrics_actual.halfyearly) }}">
+                            {{ "%.2f"|format(p.metrics.halfyearly) }}%
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.metrics.yearly >= 0 else 'pnl-neg' }}"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Yearly Change</strong><br>{{ '{:,.2f}'.format(p.metrics_actual.yearly) }}">
+                            {{ "%.2f"|format(p.metrics.yearly) }}%
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.metrics.total >= 0 else 'pnl-neg' }} fw-bold"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Total PNL</strong><br>{{ '{:,.2f}'.format(p.metrics_actual.total) }}">
+                            {{ "%.2f"|format(p.metrics.total) }}%
+                        </td>
+                        <!-- Performance Indicators with Tooltips -->
+                        <td class="{{ 'pnl-pos' if p.performance.total_return >= 0 else 'pnl-neg' }} fw-bold"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Total Return</strong><br>Actual: {{ '{:,.2f}'.format(p.performance.total_return_actual) }}">
+                            {{ "%.2f"|format(p.performance.total_return) }}%
+                        </td>
+                        <td class="{{ 'pnl-pos' if p.performance.cagr >= 10 else ('text-warning' if p.performance.cagr >= 5 else 'pnl-neg') }}"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>CAGR</strong><br>Compound Annual Growth Rate<br>Based on: {{ '{:,.2f}'.format(p.performance.invested_amount) }} → {{ '{:,.2f}'.format(p.performance.current_value) }}">
+                            {{ "%.2f"|format(p.performance.cagr) }}%
+                        </td>
+                        <td>
+                            <span class="{{ 'text-success fw-bold' if p.performance.sharpe_ratio >= 1 else ('text-warning' if p.performance.sharpe_ratio >= 0.5 else 'text-danger') }}">
+                                {{ "%.2f"|format(p.performance.sharpe_ratio) }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="{{ 'text-success' if p.performance.beta < 1 else ('text-warning' if p.performance.beta <= 1.2 else 'text-danger') }}">
+                                {{ "%.2f"|format(p.performance.beta) }}
+                            </span>
+                        </td>
+                        <td class="{{ 'text-success' if p.performance.max_drawdown > -10 else ('text-warning' if p.performance.max_drawdown > -20 else 'text-danger') }}"
+                            data-bs-toggle="tooltip" data-bs-html="true"
+                            title="<strong>Max Drawdown</strong><br>Potential loss: {{ '{:,.2f}'.format(p.performance.invested_amount * (p.performance.max_drawdown / 100)) }}">
+                            {{ "%.2f"|format(p.performance.max_drawdown) }}%
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ p.id }}">
+                                Delete
+                            </button>
+                            
+                            <!-- Delete Confirmation Modal -->
+                            <div class="modal fade" id="deleteModal{{ p.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ p.id }}" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="deleteModalLabel{{ p.id }}">Confirm Delete</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Are you sure you want to delete portfolio "<strong>{{ p.name }}</strong>"? This action cannot be undone.
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <form action="/portfolio/{{ p.id }}/delete" method="post" style="display:inline;">
+                                                <button type="submit" class="btn btn-danger">Delete Portfolio</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Indicator Badge Styles */
+    .indicator-badge {
+        cursor: pointer;
+        font-size: 0.75rem;
+        padding: 0.4em 0.6em;
+    }
+    .indicator-badge:hover {
+        opacity: 0.85;
+        transform: scale(1.05);
+        transition: all 0.2s ease;
+    }
+    .tooltip-inner {
+        max-width: 300px;
+        text-align: left;
+        padding: 10px;
+    }
+    
+    /* Theme-aware Table Styles */
+    .theme-table thead {
+        background-color: var(--bs-tertiary-bg);
+        border-bottom: 2px solid var(--bs-border-color);
+    }
+    .theme-table thead th {
+        color: var(--bs-heading-color);
+        font-weight: 600;
+        padding: 12px 8px;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    .theme-table tbody tr {
+        transition: background-color 0.15s ease;
+    }
+    .theme-table tbody tr:hover {
+        background-color: var(--bs-tertiary-bg);
+    }
+    
+    /* Light Theme Specific */
+    [data-bs-theme="light"] .theme-table thead {
+        background-color: #e9ecef;
+    }
+    [data-bs-theme="light"] .theme-table tbody tr:nth-child(even) {
+        background-color: #f8f9fa;
+    }
+    [data-bs-theme="light"] .legend-card .card-header {
+        background-color: #e9ecef;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    /* Dark Theme Specific */
+    [data-bs-theme="dark"] .theme-table thead {
+        background-color: #343a40;
+        border-bottom: 2px solid #495057;
+    }
+    [data-bs-theme="dark"] .theme-table thead th {
+        color: #f8f9fa;
+    }
+    [data-bs-theme="dark"] .theme-table tbody tr:nth-child(even) {
+        background-color: #2b3035;
+    }
+    [data-bs-theme="dark"] .theme-table tbody tr:hover {
+        background-color: #3d4349;
+    }
+    [data-bs-theme="dark"] .legend-card .card-header {
+        background-color: #343a40;
+        border-bottom: 1px solid #495057;
+    }
+    [data-bs-theme="dark"] .btn-link {
+        color: #6ea8fe;
+    }
+    
+    /* Theme-aware text colors */
+    [data-bs-theme="dark"] .text-success {
+        color: #75b798 !important;
+    }
+    [data-bs-theme="dark"] .text-danger {
+        color: #ea868f !important;
+    }
+    [data-bs-theme="dark"] .text-warning {
+        color: #ffda6a !important;
+    }
+    [data-bs-theme="dark"] a.text-decoration-none {
+        color: #6ea8fe;
+    }
+    [data-bs-theme="dark"] a.text-decoration-none:hover {
+        color: #9ec5fe;
+    }
+    
+    /* Dashboard title */
+    h2 {
+        color: var(--bs-heading-color);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize Bootstrap tooltips
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl, {
+                trigger: 'hover click',
+                delay: { show: 100, hide: 300 }
+            });
+        });
+    });
+</script>
+{% endblock %}

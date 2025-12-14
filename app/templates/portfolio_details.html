@@ -1,0 +1,1074 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ portfolio.name }}</li>
+            </ol>
+        </nav>
+        <h2>{{ portfolio.name }} <small class="text-muted fs-6">{{ portfolio.description }}</small></h2>
+    </div>
+</div>
+
+<!-- Summary Tiles -->
+<div class="row mb-4" id="summaryTiles">
+    <div class="col-md-2 col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-wallet2 me-1"></i>Invested</div>
+                <div class="h5 mb-0 fw-bold" id="tileInvested">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-calendar-day me-1"></i>Day's PNL</div>
+                <div class="h6 mb-0 fw-bold" id="tileDailyPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-calendar me-1"></i>1 Year PNL</div>
+                <div class="h6 mb-0 fw-bold" id="tileYearlyPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-graph-up-arrow me-1"></i>Total PNL</div>
+                <div class="h6 mb-0 fw-bold" id="tileTotalPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-clock-history me-1"></i>Past 3M Pred</div>
+                <div class="h6 mb-0 fw-bold" id="tileBacktestPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-rocket-takeoff me-1"></i>Next 3M Forecast</div>
+                <div class="h6 mb-0 fw-bold" id="tileForecastPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly PNL Summary Table (Past 9 months + Current + 3 Future) -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-table me-1"></i> Monthly PNL Change</span>
+                <span class="badge bg-secondary" id="tableLoadingBadge">
+                    <span class="spinner-border spinner-border-sm me-1"></span>Loading...
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0" id="monthlyPnlTable">
+                        <thead class="table-light">
+                            <tr id="monthHeaderRow">
+                                <th class="text-center" style="width: 150px;">Period</th>
+                                <!-- Columns will be dynamically populated -->
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="table-primary" id="actualPnlRow">
+                                <td class="fw-bold"><i class="bi bi-circle-fill text-primary me-1" style="font-size: 0.5rem;"></i> Actual Change</td>
+                                <!-- Data will be dynamically populated -->
+                            </tr>
+                            <tr class="table-info" id="backtestPnlRow">
+                                <td class="fw-bold"><i class="bi bi-circle-fill text-info me-1" style="font-size: 0.5rem;"></i> Past 3M Predicted</td>
+                                <!-- Data will be dynamically populated -->
+                            </tr>
+                            <tr class="table-danger" id="forecastPnlRow">
+                                <td class="fw-bold"><i class="bi bi-circle-fill text-danger me-1" style="font-size: 0.5rem;"></i> Forecasted Change</td>
+                                <!-- Data will be dynamically populated -->
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plotly PNL Chart -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-graph-up me-1"></i> Monthly PNL Change Trend</span>
+                <div>
+                    <span class="badge bg-primary me-1"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Actual Change</span>
+                    <span class="badge bg-info me-1"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Past 3M Predicted</span>
+                    <span class="badge bg-danger"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Forecasted Change</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="plotlyChart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Insights Cards -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100 resizable-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Portfolio Constituents (Weightage)</span>
+                <i class="bi bi-arrows-angle-expand resize-icon" title="Drag corner to resize"></i>
+            </div>
+            <div class="card-body">
+                <canvas id="constituentsChart"></canvas>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100 resizable-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Sector Allocation</span>
+                <i class="bi bi-arrows-angle-expand resize-icon" title="Drag corner to resize"></i>
+            </div>
+            <div class="card-body">
+                <canvas id="sectorChart"></canvas>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Daily Performance Heatmap -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card resizable-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-grid-3x3-gap-fill"></i> Daily Performance Heatmap
+                    <span class="text-muted small ms-2">(Green = Positive, Red = Negative)</span>
+                </span>
+                <i class="bi bi-arrows-angle-expand resize-icon" title="Drag corner to resize"></i>
+            </div>
+            <div class="card-body">
+                <div class="heatmap-container d-flex flex-wrap gap-2 justify-content-start" id="heatmapContainer">
+                    {% for stock in stocks %}
+                    <div class="heatmap-cell" 
+                         data-daily-pnl="{{ stock.pnl.daily }}"
+                         data-bs-toggle="tooltip" 
+                         data-bs-placement="top"
+                         data-bs-html="true"
+                         title="<strong>{{ stock.symbol }}</strong><br>Daily: {{ '%.2f'|format(stock.pnl.daily) }}%<br>Price: {{ '%.2f'|format(stock.current_price) }}<br>Sector: {{ stock.sector }}">
+                        <div class="heatmap-symbol">{{ stock.symbol }}</div>
+                        <div class="heatmap-value">{{ "%.1f"|format(stock.pnl.daily) }}%</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <!-- Heatmap Legend -->
+                <div class="heatmap-legend mt-3 d-flex align-items-center justify-content-center gap-2">
+                    <span class="small text-muted">-5%</span>
+                    <div class="legend-gradient"></div>
+                    <span class="small text-muted">+5%</span>
+                </div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Weekly Performance Heatmap -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card resizable-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-grid-3x3-gap-fill"></i> Weekly Performance Heatmap
+                    <span class="text-muted small ms-2">(Green = Positive, Red = Negative)</span>
+                </span>
+                <i class="bi bi-arrows-angle-expand resize-icon" title="Drag corner to resize"></i>
+            </div>
+            <div class="card-body">
+                <div class="heatmap-container d-flex flex-wrap gap-2 justify-content-start" id="weeklyHeatmapContainer">
+                    {% for stock in stocks %}
+                    <div class="heatmap-cell" 
+                         data-weekly-pnl="{{ stock.pnl.weekly }}"
+                         data-bs-toggle="tooltip" 
+                         data-bs-placement="top"
+                         data-bs-html="true"
+                         title="<strong>{{ stock.symbol }}</strong><br>Weekly: {{ '%.2f'|format(stock.pnl.weekly) }}%<br>Price: {{ '%.2f'|format(stock.current_price) }}<br>Sector: {{ stock.sector }}">
+                        <div class="heatmap-symbol">{{ stock.symbol }}</div>
+                        <div class="heatmap-value">{{ "%.1f"|format(stock.pnl.weekly) }}%</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <!-- Heatmap Legend -->
+                <div class="heatmap-legend mt-3 d-flex align-items-center justify-content-center gap-2">
+                    <span class="small text-muted">-10%</span>
+                    <div class="legend-gradient"></div>
+                    <span class="small text-muted">+10%</span>
+                </div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Performance Heatmap -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card resizable-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-grid-3x3-gap-fill"></i> Monthly Performance Heatmap
+                    <span class="text-muted small ms-2">(Green = Positive, Red = Negative)</span>
+                </span>
+                <i class="bi bi-arrows-angle-expand resize-icon" title="Drag corner to resize"></i>
+            </div>
+            <div class="card-body">
+                <div class="heatmap-container d-flex flex-wrap gap-2 justify-content-start" id="monthlyHeatmapContainer">
+                    {% for stock in stocks %}
+                    <div class="heatmap-cell" 
+                         data-monthly-pnl="{{ stock.pnl.monthly }}"
+                         data-bs-toggle="tooltip" 
+                         data-bs-placement="top"
+                         data-bs-html="true"
+                         title="<strong>{{ stock.symbol }}</strong><br>Monthly: {{ '%.2f'|format(stock.pnl.monthly) }}%<br>Price: {{ '%.2f'|format(stock.current_price) }}<br>Sector: {{ stock.sector }}">
+                        <div class="heatmap-symbol">{{ stock.symbol }}</div>
+                        <div class="heatmap-value">{{ "%.1f"|format(stock.pnl.monthly) }}%</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <!-- Heatmap Legend -->
+                <div class="heatmap-legend mt-3 d-flex align-items-center justify-content-center gap-2">
+                    <span class="small text-muted">-15%</span>
+                    <div class="legend-gradient"></div>
+                    <span class="small text-muted">+15%</span>
+                </div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Resizable Card Styles */
+    .resizable-card {
+        position: relative;
+        overflow: hidden;
+        resize: both;
+        min-height: 200px;
+        min-width: 200px;
+    }
+    .resizable-card .card-body {
+        overflow: auto;
+    }
+    .resize-icon {
+        color: #6c757d;
+        cursor: pointer;
+        font-size: 0.85rem;
+    }
+    .resize-icon:hover {
+        color: #0d6efd;
+    }
+    .resize-handle {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 20px;
+        height: 20px;
+        cursor: nwse-resize;
+        background: linear-gradient(135deg, transparent 50%, #dee2e6 50%, #dee2e6 60%, transparent 60%, transparent 70%, #dee2e6 70%, #dee2e6 80%, transparent 80%);
+        border-bottom-right-radius: 0.375rem;
+    }
+    .resize-handle:hover {
+        background: linear-gradient(135deg, transparent 50%, #0d6efd 50%, #0d6efd 60%, transparent 60%, transparent 70%, #0d6efd 70%, #0d6efd 80%, transparent 80%);
+    }
+    
+    .heatmap-container {
+        min-height: 80px;
+    }
+    .heatmap-cell {
+        width: 80px;
+        height: 70px;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        border: 1px solid rgba(0,0,0,0.1);
+    }
+    .heatmap-cell:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 10;
+    }
+    .heatmap-symbol {
+        font-weight: bold;
+        font-size: 0.85rem;
+        color: white;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    }
+    .heatmap-value {
+        font-size: 0.75rem;
+        color: white;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    }
+    .legend-gradient {
+        width: 150px;
+        height: 15px;
+        border-radius: 4px;
+        background: linear-gradient(to right, #dc3545, #f8d7da, #ffffff, #d4edda, #198754);
+    }
+</style>
+
+<!-- Stocks Table -->
+<div class="card resizable-card" style="min-height: 300px;">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Holdings</span>
+        <div>
+            <i class="bi bi-arrows-angle-expand resize-icon me-3" title="Drag corner to resize"></i>
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addStockModal">Add Stock</button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped table-sm">
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Buy Date</th>
+                        <th>Price</th>
+                        <th>Qty</th>
+                        <th>Sector</th>
+                        <th>Mkt Cap (B)</th>
+                        <th>Weight %</th>
+                        <th>Current Price</th>
+                        <th>Daily PNL</th>
+                        <th>Weekly PNL</th>
+                        <th>Monthly PNL</th>
+                        <th>Qtr PNL</th>
+                        <th>Half-Yr PNL</th>
+                        <th>Yearly PNL</th>
+                        <th>Total PNL</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stock in stocks %}
+                    <tr>
+                        <td><a href="/portfolio/{{ portfolio.id }}/stock/{{ stock.symbol }}" class="text-decoration-none fw-bold" title="View {{ stock.symbol }} details">{{ stock.symbol }} <i class="bi bi-box-arrow-up-right" style="font-size: 0.7rem;"></i></a></td>
+                        <td>{{ stock.buy_date }}</td>
+                        <td>{{ stock.price }}</td>
+                        <td>{{ stock.quantity }}</td>
+                        <td>{{ stock.sector }}</td>
+                        <td>{{ stock.market_cap }}</td>
+                        <td>{{ stock.weightage }}%</td>
+                        <td class="{{ 'pnl-pos' if stock.current_price >= stock.price else 'pnl-neg' }}">{{ "%.2f"|format(stock.current_price) }}</td>
+                        <td class="{{ 'pnl-pos' if stock.pnl.daily >= 0 else 'pnl-neg' }}">{{ "%.2f"|format(stock.pnl.daily) }}%</td>
+                        <td class="{{ 'pnl-pos' if stock.pnl.weekly >= 0 else 'pnl-neg' }}">{{ "%.2f"|format(stock.pnl.weekly) }}%</td>
+                        <td class="{{ 'pnl-pos' if stock.pnl.monthly >= 0 else 'pnl-neg' }}">{{ "%.2f"|format(stock.pnl.monthly) }}%</td>
+                        <td class="{{ 'pnl-pos' if stock.pnl.quarterly >= 0 else 'pnl-neg' }}">{{ "%.2f"|format(stock.pnl.quarterly) }}%</td>
+                        <td class="{{ 'pnl-pos' if stock.pnl.halfyearly >= 0 else 'pnl-neg' }}">{{ "%.2f"|format(stock.pnl.halfyearly) }}%</td>
+                        <td class="{{ 'pnl-pos' if stock.pnl.yearly >= 0 else 'pnl-neg' }}">{{ "%.2f"|format(stock.pnl.yearly) }}%</td>
+                        <td class="{{ 'pnl-pos' if stock.pnl.total >= 0 else 'pnl-neg' }}">{{ "%.2f"|format(stock.pnl.total) }}%</td>
+                        <td>
+                            <button class="btn btn-xs btn-outline-secondary" onclick="editStock('{{ stock.id }}', '{{ stock.symbol }}', '{{ stock.buy_date }}', '{{ stock.price }}', '{{ stock.quantity }}', '{{ stock.sector }}', '{{ stock.market_cap }}')">Edit</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="resize-handle"></div>
+</div>
+
+<!-- Add Stock Modal -->
+<div class="modal fade" id="addStockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/portfolio/{{ portfolio.id }}/add_stock" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Stock</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label>Symbol</label>
+                        <div class="input-group">
+                            <input type="text" name="symbol" id="add_symbol" class="form-control" required placeholder="e.g., AAPL, MSFT, GOOGL">
+                            <button type="button" class="btn btn-outline-secondary" id="fetchStockBtn" onclick="fetchStockInfo()">
+                                <span id="fetchSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                Fetch Info
+                            </button>
+                        </div>
+                        <small id="stockName" class="text-muted"></small>
+                    </div>
+                    <div class="mb-2">
+                        <label>Buy Date</label>
+                        <input type="date" name="buy_date" id="add_buy_date" class="form-control" required onchange="fetchStockInfo()">
+                    </div>
+                    <div class="mb-2">
+                        <label>Price <span class="text-muted small">(auto-filled from closing price)</span></label>
+                        <input type="number" step="0.01" name="price" id="add_price" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>Quantity</label>
+                        <input type="number" name="quantity" id="add_quantity" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>Sector <span class="text-muted small">(auto-filled)</span></label>
+                        <input type="text" name="sector" id="add_sector" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>Market Cap <span class="text-muted small">(auto-filled)</span></label>
+                        <select name="marketcap" id="add_marketcap" class="form-select" required>
+                            <option value="LARGECAP">Large Cap</option>
+                            <option value="MIDCAP">Mid Cap</option>
+                            <option value="SMALLCAP">Small Cap</option>
+                        </select>
+                    </div>
+                    <div id="fetchStatus" class="alert alert-info d-none small"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Add Stock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Stock Modal -->
+<div class="modal fade" id="editStockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/portfolio/{{ portfolio.id }}/update_stock" method="post">
+                <input type="hidden" name="stock_id" id="edit_stock_id">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Stock</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label>Symbol</label>
+                        <div class="input-group">
+                            <input type="text" name="symbol" id="edit_symbol" class="form-control" required>
+                            <button type="button" class="btn btn-outline-secondary" id="editFetchBtn" onclick="fetchEditStockInfo()">
+                                <span id="editFetchSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                Fetch Info
+                            </button>
+                        </div>
+                        <small id="editStockName" class="text-muted"></small>
+                    </div>
+                    <div class="mb-2">
+                        <label>Buy Date</label>
+                        <input type="date" name="buy_date" id="edit_buy_date" class="form-control" required onchange="fetchEditStockInfo()">
+                    </div>
+                    <div class="mb-2">
+                        <label>Price <span class="text-muted small">(auto-filled from closing price)</span></label>
+                        <input type="number" step="0.01" name="price" id="edit_price" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>Quantity</label>
+                        <input type="number" name="quantity" id="edit_quantity" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>Sector <span class="text-muted small">(auto-filled)</span></label>
+                        <input type="text" name="sector" id="edit_sector" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>Market Cap <span class="text-muted small">(auto-filled)</span></label>
+                        <select name="marketcap" id="edit_marketcap" class="form-select" required>
+                            <option value="LARGECAP">Large Cap</option>
+                            <option value="MIDCAP">Mid Cap</option>
+                            <option value="SMALLCAP">Small Cap</option>
+                        </select>
+                    </div>
+                    <div id="editFetchStatus" class="alert alert-info d-none small"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-info" onclick="fetchEditStockInfo()">Re-fetch Info</button>
+                    <button type="submit" class="btn btn-primary">Update Stock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Chart Data Preparation
+    const stocks = {{ stocks | tojson }};
+    const labels = stocks.map(s => s.symbol);
+    const weights = stocks.map(s => s.weightage);
+    
+    // Sector Aggregation
+    const sectors = {};
+    stocks.forEach(s => {
+        sectors[s.sector] = (sectors[s.sector] || 0) + s.weightage;
+    });
+    
+    // Generic function to apply heatmap colors
+    function applyHeatmapColors(containerId, dataAttr, maxPnl) {
+        document.querySelectorAll(`#${containerId} .heatmap-cell`).forEach(cell => {
+            const pnl = parseFloat(cell.dataset[dataAttr]) || 0;
+            const color = getHeatmapColor(pnl, maxPnl);
+            cell.style.backgroundColor = color;
+            
+            // Adjust text color for better contrast
+            const threshold = maxPnl * 0.4;
+            if (Math.abs(pnl) > threshold) {
+                cell.style.color = 'white';
+                cell.querySelectorAll('.heatmap-symbol, .heatmap-value').forEach(el => {
+                    el.style.color = 'white';
+                    el.style.textShadow = '0 1px 2px rgba(0,0,0,0.3)';
+                });
+            } else {
+                const textColor = pnl >= 0 ? '#0d6939' : '#842029';
+                cell.style.color = textColor;
+                cell.querySelectorAll('.heatmap-symbol, .heatmap-value').forEach(el => {
+                    el.style.color = textColor;
+                    el.style.textShadow = 'none';
+                });
+            }
+        });
+    }
+    
+    // Updated getHeatmapColor with configurable max
+    function getHeatmapColor(pnl, maxPnl = 5) {
+        const clampedPnl = Math.max(-maxPnl, Math.min(maxPnl, pnl));
+        const normalized = clampedPnl / maxPnl;
+        
+        if (normalized >= 0) {
+            const intensity = normalized;
+            const r = Math.round(255 - (255 - 25) * intensity);
+            const g = Math.round(255 - (255 - 135) * intensity);
+            const b = Math.round(255 - (255 - 84) * intensity);
+            return `rgb(${r}, ${g}, ${b})`;
+        } else {
+            const intensity = Math.abs(normalized);
+            const r = Math.round(255 - (255 - 220) * intensity);
+            const g = Math.round(255 - (255 - 53) * intensity);
+            const b = Math.round(255 - (255 - 69) * intensity);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+    }
+    
+    // Apply colors to all heatmaps with different thresholds
+    applyHeatmapColors('heatmapContainer', 'dailyPnl', 5);       // Daily: ±5%
+    applyHeatmapColors('weeklyHeatmapContainer', 'weeklyPnl', 10);  // Weekly: ±10%
+    applyHeatmapColors('monthlyHeatmapContainer', 'monthlyPnl', 15); // Monthly: ±15%
+    
+    // Constituents Chart
+    new Chart(document.getElementById('constituentsChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Weightage (%)',
+                data: weights,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.6)',
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(255, 206, 86, 0.6)',
+                    'rgba(75, 192, 192, 0.6)',
+                    'rgba(153, 102, 255, 0.6)',
+                    'rgba(255, 159, 64, 0.6)',
+                    'rgba(199, 199, 199, 0.6)',
+                    'rgba(83, 102, 255, 0.6)',
+                    'rgba(40, 159, 64, 0.6)',
+                    'rgba(210, 99, 132, 0.6)',
+                    'rgba(100, 100, 100, 0.6)',
+                    'rgba(200, 50, 50, 0.6)'
+                ],
+                borderColor: [
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(153, 102, 255, 1)',
+                    'rgba(255, 159, 64, 1)',
+                    'rgba(199, 199, 199, 1)',
+                    'rgba(83, 102, 255, 1)',
+                    'rgba(40, 159, 64, 1)',
+                    'rgba(210, 99, 132, 1)',
+                    'rgba(100, 100, 100, 1)',
+                    'rgba(200, 50, 50, 1)'
+                ],
+                borderWidth: 1
+            }]
+        }
+    });
+
+    // Sector Chart
+    new Chart(document.getElementById('sectorChart'), {
+        type: 'pie',
+        data: {
+            labels: Object.keys(sectors),
+            datasets: [{
+                data: Object.values(sectors),
+                backgroundColor: [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'
+                ]
+            }]
+        }
+    });
+
+    function editStock(id, symbol, date, price, qty, sector, mcap) {
+        document.getElementById('edit_stock_id').value = id;
+        document.getElementById('edit_symbol').value = symbol;
+        document.getElementById('edit_buy_date').value = date;
+        document.getElementById('edit_price').value = price;
+        document.getElementById('edit_quantity').value = qty;
+        document.getElementById('edit_sector').value = sector;
+        document.getElementById('edit_marketcap').value = mcap;
+        
+        new bootstrap.Modal(document.getElementById('editStockModal')).show();
+    }
+
+    // Auto-fetch stock info from yfinance
+    async function fetchStockInfo() {
+        const symbol = document.getElementById('add_symbol').value.trim().toUpperCase();
+        const buyDate = document.getElementById('add_buy_date').value;
+        const statusDiv = document.getElementById('fetchStatus');
+        const spinner = document.getElementById('fetchSpinner');
+        const stockName = document.getElementById('stockName');
+        
+        if (!symbol) {
+            statusDiv.className = 'alert alert-warning small';
+            statusDiv.textContent = 'Please enter a stock symbol first.';
+            statusDiv.classList.remove('d-none');
+            return;
+        }
+        
+        // Show loading state
+        spinner.classList.remove('d-none');
+        statusDiv.className = 'alert alert-info small';
+        statusDiv.textContent = `Fetching data for ${symbol}...`;
+        statusDiv.classList.remove('d-none');
+        stockName.textContent = '';
+        
+        try {
+            let url = `/api/stock_info/${symbol}`;
+            if (buyDate) {
+                url += `?buy_date=${buyDate}`;
+            }
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (data.success) {
+                // Auto-fill the form fields
+                if (data.price) {
+                    document.getElementById('add_price').value = data.price;
+                }
+                if (data.sector) {
+                    document.getElementById('add_sector').value = data.sector;
+                }
+                if (data.market_cap) {
+                    document.getElementById('add_marketcap').value = data.market_cap;
+                }
+                
+                // Update symbol to uppercase
+                document.getElementById('add_symbol').value = data.symbol;
+                
+                // Show company name
+                stockName.textContent = data.name || '';
+                
+                // Success message
+                statusDiv.className = 'alert alert-success small';
+                let priceInfo = data.price ? `${data.price}` : 'N/A';
+                if (buyDate) {
+                    priceInfo += ` (closing price on ${buyDate})`;
+                }
+                statusDiv.innerHTML = `<strong>${data.name}</strong><br>` +
+                    `Price: ${priceInfo}<br>` +
+                    `Sector: ${data.sector}<br>` +
+                    `Market Cap: ${data.market_cap}`;
+            } else {
+                statusDiv.className = 'alert alert-danger small';
+                statusDiv.textContent = `Error: ${data.error || 'Failed to fetch stock info'}`;
+            }
+        } catch (error) {
+            statusDiv.className = 'alert alert-danger small';
+            statusDiv.textContent = `Error: ${error.message}`;
+        } finally {
+            spinner.classList.add('d-none');
+        }
+    }
+
+    // Auto-fetch when symbol loses focus (blur event)
+    document.getElementById('add_symbol').addEventListener('blur', function() {
+        if (this.value.trim()) {
+            fetchStockInfo();
+        }
+    });
+
+    // Clear status when modal is opened
+    document.getElementById('addStockModal').addEventListener('show.bs.modal', function() {
+        document.getElementById('fetchStatus').classList.add('d-none');
+        document.getElementById('stockName').textContent = '';
+    });
+
+    // Auto-fetch stock info for EDIT modal
+    async function fetchEditStockInfo() {
+        const symbol = document.getElementById('edit_symbol').value.trim().toUpperCase();
+        const buyDate = document.getElementById('edit_buy_date').value;
+        const statusDiv = document.getElementById('editFetchStatus');
+        const spinner = document.getElementById('editFetchSpinner');
+        const stockName = document.getElementById('editStockName');
+        
+        if (!symbol) {
+            statusDiv.className = 'alert alert-warning small';
+            statusDiv.textContent = 'Please enter a stock symbol first.';
+            statusDiv.classList.remove('d-none');
+            return;
+        }
+        
+        // Show loading state
+        spinner.classList.remove('d-none');
+        statusDiv.className = 'alert alert-info small';
+        statusDiv.textContent = `Fetching data for ${symbol}...`;
+        statusDiv.classList.remove('d-none');
+        stockName.textContent = '';
+        
+        try {
+            let url = `/api/stock_info/${symbol}`;
+            if (buyDate) {
+                url += `?buy_date=${buyDate}`;
+            }
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (data.success) {
+                // Auto-fill the form fields
+                if (data.price) {
+                    document.getElementById('edit_price').value = data.price;
+                }
+                if (data.sector) {
+                    document.getElementById('edit_sector').value = data.sector;
+                }
+                if (data.market_cap) {
+                    document.getElementById('edit_marketcap').value = data.market_cap;
+                }
+                
+                // Update symbol to uppercase
+                document.getElementById('edit_symbol').value = data.symbol;
+                
+                // Show company name
+                stockName.textContent = data.name || '';
+                
+                // Success message
+                statusDiv.className = 'alert alert-success small';
+                let priceInfo = data.price ? `${data.price}` : 'N/A';
+                if (buyDate) {
+                    priceInfo += ` (closing price on ${buyDate})`;
+                }
+                statusDiv.innerHTML = `<strong>${data.name}</strong><br>` +
+                    `Price: ${priceInfo}<br>` +
+                    `Sector: ${data.sector}<br>` +
+                    `Market Cap: ${data.market_cap}`;
+            } else {
+                statusDiv.className = 'alert alert-danger small';
+                statusDiv.textContent = `Error: ${data.error || 'Failed to fetch stock info'}`;
+            }
+        } catch (error) {
+            statusDiv.className = 'alert alert-danger small';
+            statusDiv.textContent = `Error: ${error.message}`;
+        } finally {
+            spinner.classList.add('d-none');
+        }
+    }
+
+    // Auto-fetch when edit symbol loses focus
+    document.getElementById('edit_symbol').addEventListener('blur', function() {
+        if (this.value.trim()) {
+            fetchEditStockInfo();
+        }
+    });
+
+    // Clear edit status when modal is opened
+    document.getElementById('editStockModal').addEventListener('show.bs.modal', function() {
+        document.getElementById('editFetchStatus').classList.add('d-none');
+        document.getElementById('editStockName').textContent = '';
+    });
+
+    // Load PNL Summary (Tiles, Table, and Plotly Chart)
+    async function loadPnlSummary() {
+        const portfolioId = {{ portfolio.id }};
+        
+        try {
+            const response = await fetch(`/api/portfolio/${portfolioId}/pnl_summary`);
+            const data = await response.json();
+            
+            if (data.success) {
+                // Update Tiles
+                const tiles = data.tiles;
+                document.getElementById('tileInvested').innerHTML = `${tiles.invested.toLocaleString('en-IN', {maximumFractionDigits: 0})}`;
+                
+                const formatPnl = (pct, val) => {
+                    const sign = pct >= 0 ? '+' : '';
+                    return `${sign}${pct.toFixed(2)}%<br><small>${val.toLocaleString('en-IN', {maximumFractionDigits: 0})}</small>`;
+                };
+                
+                document.getElementById('tileDailyPnl').innerHTML = formatPnl(tiles.daily_pnl.pct, tiles.daily_pnl.value);
+                document.getElementById('tileYearlyPnl').innerHTML = formatPnl(tiles.yearly_pnl.pct, tiles.yearly_pnl.value);
+                document.getElementById('tileTotalPnl').innerHTML = formatPnl(tiles.total_pnl.pct, tiles.total_pnl.value);
+                document.getElementById('tileBacktestPnl').innerHTML = formatPnl(tiles.backtest_pnl.pct, tiles.backtest_pnl.value);
+                document.getElementById('tileForecastPnl').innerHTML = formatPnl(tiles.forecast_pnl.pct, tiles.forecast_pnl.value);
+                
+                // Build table: Past 9 months + Current month + Next 3 forecast months = 13 columns
+                const monthly = data.monthly_data;
+                const backtest = data.backtest_monthly;
+                const forecast = data.forecast_monthly;
+                
+                // Get last 10 actual months (9 past + 1 current)
+                const actualMonths = monthly.slice(-10);
+                
+                // Build column headers
+                const headerRow = document.getElementById('monthHeaderRow');
+                let headerHtml = '<th class="text-center" style="width: 150px;">Period</th>';
+                
+                // Add actual month headers
+                actualMonths.forEach((m, idx) => {
+                    const isCurrentMonth = idx === actualMonths.length - 1;
+                    headerHtml += `<th class="text-center${isCurrentMonth ? ' table-warning' : ''}">${m.label}${isCurrentMonth ? ' (Now)' : ''}</th>`;
+                });
+                
+                // Add forecast month headers
+                forecast.forEach(f => {
+                    headerHtml += `<th class="text-center table-light text-danger">${f.label}</th>`;
+                });
+                headerRow.innerHTML = headerHtml;
+                
+                // Build Actual PNL row
+                const actualRow = document.getElementById('actualPnlRow');
+                let actualHtml = '<td class="fw-bold"><i class="bi bi-circle-fill text-primary me-1" style="font-size: 0.5rem;"></i> Actual Change</td>';
+                
+                actualMonths.forEach((m, idx) => {
+                    const isCurrentMonth = idx === actualMonths.length - 1;
+                    const pct = m.pnl_change_pct;
+                    const val = m.pnl_change_value;
+                    const colorClass = pct >= 0 ? 'text-success' : 'text-danger';
+                    actualHtml += `<td class="text-center${isCurrentMonth ? ' table-warning' : ''}">
+                        <span class="${colorClass}" title="${val.toLocaleString('en-IN')}">
+                            ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%<br>
+                            <small>${Math.abs(val).toLocaleString('en-IN', {maximumFractionDigits: 0})}</small>
+                        </span>
+                    </td>`;
+                });
+                
+                // Add empty cells for forecast columns in actual row
+                forecast.forEach(() => {
+                    actualHtml += '<td class="text-center text-muted">-</td>';
+                });
+                actualRow.innerHTML = actualHtml;
+                
+                // Build Past 3M Predicted (Backtest) row
+                const backtestRow = document.getElementById('backtestPnlRow');
+                let backtestHtml = '<td class="fw-bold"><i class="bi bi-circle-fill text-info me-1" style="font-size: 0.5rem;"></i> Past 3M Predicted</td>';
+                
+                // Backtest applies to last 3 actual months before current
+                const backtestStartIdx = actualMonths.length - 4; // 3 months before current
+                actualMonths.forEach((m, idx) => {
+                    const isBacktestMonth = idx >= backtestStartIdx && idx < actualMonths.length - 1;
+                    const btIdx = idx - backtestStartIdx;
+                    
+                    if (isBacktestMonth && backtest[btIdx]) {
+                        const pct = backtest[btIdx].pnl_change_pct;
+                        const val = backtest[btIdx].pnl_change_value;
+                        const colorClass = pct >= 0 ? 'text-success' : 'text-danger';
+                        backtestHtml += `<td class="text-center">
+                            <span class="${colorClass}" title="${val.toLocaleString('en-IN')}">
+                                ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%<br>
+                                <small>${Math.abs(val).toLocaleString('en-IN', {maximumFractionDigits: 0})}</small>
+                            </span>
+                        </td>`;
+                    } else {
+                        backtestHtml += '<td class="text-center text-muted">-</td>';
+                    }
+                });
+                
+                // Add empty cells for forecast columns in backtest row
+                forecast.forEach(() => {
+                    backtestHtml += '<td class="text-center text-muted">-</td>';
+                });
+                backtestRow.innerHTML = backtestHtml;
+                
+                // Build Forecast PNL row  
+                const forecastRow = document.getElementById('forecastPnlRow');
+                let forecastHtml = '<td class="fw-bold"><i class="bi bi-circle-fill text-danger me-1" style="font-size: 0.5rem;"></i> Forecasted Change</td>';
+                
+                // Add empty cells for actual months in forecast row
+                actualMonths.forEach(() => {
+                    forecastHtml += '<td class="text-center text-muted">-</td>';
+                });
+                
+                // Add forecast data
+                forecast.forEach(f => {
+                    const pct = f.pnl_change_pct;
+                    const val = f.pnl_change_value;
+                    const colorClass = pct >= 0 ? 'text-success' : 'text-danger';
+                    forecastHtml += `<td class="text-center table-light">
+                        <span class="${colorClass}" title="${val.toLocaleString('en-IN')}">
+                            ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%<br>
+                            <small>${Math.abs(val).toLocaleString('en-IN', {maximumFractionDigits: 0})}</small>
+                        </span>
+                    </td>`;
+                });
+                forecastRow.innerHTML = forecastHtml;
+                
+                // Hide loading badge
+                document.getElementById('tableLoadingBadge').classList.add('d-none');
+                
+                // Render Plotly Chart
+                renderPlotlyChart(data);
+            }
+        } catch (error) {
+            console.error('Error loading PNL summary:', error);
+            document.getElementById('tableLoadingBadge').innerHTML = '<i class="bi bi-exclamation-triangle"></i> Error';
+            document.getElementById('tableLoadingBadge').className = 'badge bg-danger';
+        }
+    }
+    
+    function renderPlotlyChart(data) {
+        const isDarkTheme = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+        const bgColor = isDarkTheme ? '#212529' : '#ffffff';
+        const gridColor = isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+        const textColor = isDarkTheme ? '#dee2e6' : '#212529';
+        
+        const traces = [];
+        
+        // Actual Monthly PNL Change (Blue)
+        if (data.monthly_data.length > 0) {
+            traces.push({
+                x: data.monthly_data.map(d => d.label),
+                y: data.monthly_data.map(d => d.pnl_change_pct),
+                text: data.monthly_data.map(d => `Change: ${d.pnl_change_pct >= 0 ? '+' : ''}${d.pnl_change_pct.toFixed(2)}%<br>Value: ${d.pnl_change_value.toLocaleString('en-IN')}`),
+                hovertemplate: '%{text}<extra></extra>',
+                name: 'Actual Monthly Change',
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#0d6efd', width: 3 },
+                marker: { size: 8, color: '#0d6efd' }
+            });
+        }
+        
+        // Past 3M Predicted (Cyan dashed) - backtest predictions
+        if (data.backtest_monthly.length > 0) {
+            traces.push({
+                x: data.backtest_monthly.map(d => d.label),
+                y: data.backtest_monthly.map(d => d.pnl_change_pct),
+                text: data.backtest_monthly.map(d => `Predicted: ${d.pnl_change_pct >= 0 ? '+' : ''}${d.pnl_change_pct.toFixed(2)}%<br>Value: ${d.pnl_change_value.toLocaleString('en-IN')}`),
+                hovertemplate: '%{text}<extra></extra>',
+                name: 'Past 3M Predicted',
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#17a2b8', width: 3, dash: 'dash' },
+                marker: { size: 8, color: '#17a2b8', symbol: 'diamond' }
+            });
+        }
+        
+        // Next 3M Forecast (Red dashed) - connect to last actual
+        if (data.forecast_monthly.length > 0 && data.monthly_data.length > 0) {
+            const lastActual = data.monthly_data[data.monthly_data.length - 1];
+            const forecastX = [lastActual.label, ...data.forecast_monthly.map(d => d.label)];
+            const forecastY = [lastActual.pnl_change_pct, ...data.forecast_monthly.map(d => d.pnl_change_pct)];
+            const forecastText = [
+                `Actual: ${lastActual.pnl_change_pct >= 0 ? '+' : ''}${lastActual.pnl_change_pct.toFixed(2)}%`,
+                ...data.forecast_monthly.map(d => `Forecast: ${d.pnl_change_pct >= 0 ? '+' : ''}${d.pnl_change_pct.toFixed(2)}%<br>Value: ${d.pnl_change_value.toLocaleString('en-IN')}`)
+            ];
+            
+            traces.push({
+                x: forecastX,
+                y: forecastY,
+                text: forecastText,
+                hovertemplate: '%{text}<extra></extra>',
+                name: 'Forecasted Change',
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#dc3545', width: 3, dash: 'dash' },
+                marker: { size: 8, color: '#dc3545', symbol: 'star' }
+            });
+        }
+        
+        const layout = {
+            paper_bgcolor: bgColor,
+            plot_bgcolor: bgColor,
+            font: { color: textColor },
+            showlegend: true,
+            legend: { orientation: 'h', y: -0.15 },
+            margin: { l: 60, r: 30, t: 30, b: 80 },
+            xaxis: {
+                title: 'Month',
+                gridcolor: gridColor,
+                tickangle: -45
+            },
+            yaxis: {
+                title: 'PNL %',
+                gridcolor: gridColor,
+                ticksuffix: '%',
+                zeroline: true,
+                zerolinecolor: gridColor
+            },
+            hovermode: 'x unified'
+        };
+        
+        const config = {
+            responsive: true,
+            displayModeBar: true,
+            modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+            displaylogo: false
+        };
+        
+        Plotly.newPlot('plotlyChart', traces, layout, config);
+    }
+    
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadPnlSummary();
+    });
+    
+    // Re-render chart on theme change
+    const originalThemeToggle = window.toggleTheme;
+    window.toggleTheme = function() {
+        if (originalThemeToggle) originalThemeToggle();
+        setTimeout(() => {
+            loadPnlSummary();
+        }, 100);
+    };
+</script>
+
+<!-- Plotly.js CDN -->
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+{% endblock %}

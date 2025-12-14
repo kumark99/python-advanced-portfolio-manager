@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <!-- Error Alert -->
+        {% if error %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}</h5>
+            {% if error_details %}
+            <hr>
+            <div class="error-details">
+                <p class="mb-2"><strong>Details:</strong></p>
+                <pre class="bg-light text-danger p-2 rounded small" style="white-space: pre-wrap; max-height: 200px; overflow-y: auto;">{{ error_details }}</pre>
+            </div>
+            {% endif %}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+        
+        <div class="card">
+            <div class="card-header">Create New Portfolio</div>
+            <div class="card-body">
+                <form action="/portfolio/new" method="post" enctype="multipart/form-data" id="portfolioForm">
+                    <div class="mb-3">
+                        <label class="form-label">Portfolio Name</label>
+                        <input type="text" name="name" class="form-control" required value="{{ form_name or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="3">{{ form_description or '' }}</textarea>
+                    </div>
+                    
+                    <hr>
+                    <h5>Add Stocks</h5>
+                    <div class="mb-3">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="entryMethod" id="methodCsv" value="csv" checked onchange="toggleMethod()">
+                            <label class="form-check-label" for="methodCsv">Import CSV</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="entryMethod" id="methodManual" value="manual" onchange="toggleMethod()">
+                            <label class="form-check-label" for="methodManual">Manual Entry</label>
+                        </div>
+                    </div>
+
+                    <!-- CSV Section -->
+                    <div id="csvSection">
+                        <div class="alert alert-info small">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <strong>Required CSV columns:</strong> <code>symbol, buy_date, price, quantity, sector_industry, marketcap</code>
+                            <br>
+                            <span class="text-muted">Example: AAPL, 2024-01-15, 185.50, 10, Technology, 3000000000000</span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">CSV File</label>
+                            <input type="file" name="file" id="csvFileInput" class="form-control" accept=".csv" onchange="validateCSVFile(this)">
+                            <div id="csvFileStatus" class="form-text"></div>
+                        </div>
+                        <!-- CSV Preview -->
+                        <div id="csvPreview" class="d-none mb-3">
+                            <label class="form-label">Preview (first 5 rows):</label>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered" id="csvPreviewTable">
+                                    <thead class="table-light"></thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Manual Section -->
+                    <div id="manualSection" style="display: none;">
+                        <p class="text-muted small"><i class="bi bi-info-circle"></i> Enter Symbol and Buy Date, then click <strong>Fetch</strong> to auto-populate Price, Sector, and Market Cap.</p>
+                        <div class="table-responsive mb-3">
+                            <table class="table table-bordered table-sm" id="stocksTable">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>Buy Date</th>
+                                        <th>Price <span class="text-muted small">(auto)</span></th>
+                                        <th>Qty</th>
+                                        <th>Sector <span class="text-muted small">(auto)</span></th>
+                                        <th>Mkt Cap <span class="text-muted small">(auto)</span></th>
+                                        <th>Fetch</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr data-row-id="0">
+                                        <td><input type="text" name="symbols" class="form-control form-control-sm stock-symbol" placeholder="e.g., AAPL"></td>
+                                        <td><input type="date" name="buy_dates" class="form-control form-control-sm stock-date"></td>
+                                        <td><input type="number" step="0.01" name="prices" class="form-control form-control-sm stock-price"></td>
+                                        <td><input type="number" name="quantities" class="form-control form-control-sm"></td>
+                                        <td><input type="text" name="sectors" class="form-control form-control-sm stock-sector"></td>
+                                        <td>
+                                            <select name="marketcaps" class="form-select form-select-sm stock-marketcap">
+                                                <option value="LARGECAP">Large Cap</option>
+                                                <option value="MIDCAP">Mid Cap</option>
+                                                <option value="SMALLCAP">Small Cap</option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-info btn-sm fetch-btn" onclick="fetchRowStockInfo(this)">
+                                                <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                                <i class="bi bi-download"></i>
+                                            </button>
+                                        </td>
+                                        <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">X</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm mb-3" onclick="addRow()">+ Add Row</button>
+                        <div id="fetchAllStatus" class="alert d-none small"></div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">Create Portfolio</button>
+                        <a href="/" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let rowCounter = 1;
+    const requiredColumns = ['symbol', 'buy_date', 'price', 'quantity', 'sector_industry', 'marketcap'];
+    
+    function toggleMethod() {
+        const isCsv = document.getElementById('methodCsv').checked;
+        document.getElementById('csvSection').style.display = isCsv ? 'block' : 'none';
+        document.getElementById('manualSection').style.display = isCsv ? 'none' : 'block';
+    }
+
+    // CSV File Validation and Preview
+    function validateCSVFile(input) {
+        const statusDiv = document.getElementById('csvFileStatus');
+        const previewDiv = document.getElementById('csvPreview');
+        const previewTable = document.getElementById('csvPreviewTable');
+        
+        if (!input.files || !input.files[0]) {
+            previewDiv.classList.add('d-none');
+            statusDiv.textContent = '';
+            return;
+        }
+        
+        const file = input.files[0];
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            const content = e.target.result;
+            const lines = content.split(/\r\n|\n/).filter(line => line.trim());
+            
+            if (lines.length < 2) {
+                statusDiv.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle me-1"></i>CSV file must have at least a header row and one data row.</span>';
+                previewDiv.classList.add('d-none');
+                return;
+            }
+            
+            // Parse header
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+            
+            // Check required columns
+            const missingCols = requiredColumns.filter(col => !headers.includes(col));
+            
+            if (missingCols.length > 0) {
+                statusDiv.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle me-1"></i>Missing required columns: <strong>${missingCols.join(', ')}</strong></span>`;
+                previewDiv.classList.add('d-none');
+                return;
+            }
+            
+            // Validate rows and build preview
+            const errors = [];
+            const validRows = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                const values = parseCSVLine(lines[i]);
+                const row = {};
+                headers.forEach((h, idx) => { row[h] = values[idx] || ''; });
+                
+                const rowErrors = [];
+                
+                // Check required values
+                if (!row.symbol || !row.symbol.trim()) rowErrors.push('missing symbol');
+                if (!row.buy_date || !row.buy_date.trim()) rowErrors.push('missing buy_date');
+                else if (!isValidDate(row.buy_date)) rowErrors.push('invalid date format');
+                if (!row.price || isNaN(parseFloat(row.price))) rowErrors.push('invalid price');
+                if (!row.quantity || isNaN(parseInt(row.quantity))) rowErrors.push('invalid quantity');
+                if (!row.sector_industry || !row.sector_industry.trim()) rowErrors.push('missing sector_industry');
+                if (!row.marketcap || !row.marketcap.trim()) rowErrors.push('missing marketcap');
+                
+                if (rowErrors.length > 0) {
+                    errors.push(`Row ${i}: ${rowErrors.join(', ')}`);
+                }
+                validRows.push({ values: row, hasError: rowErrors.length > 0 });
+            }
+            
+            // Update status
+            const totalRows = lines.length - 1;
+            const validCount = totalRows - errors.length;
+            
+            if (errors.length > 0) {
+                statusDiv.innerHTML = `<span class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>${validCount}/${totalRows} rows valid. ${errors.length} rows have issues.</span>`;
+            } else {
+                statusDiv.innerHTML = `<span class="text-success"><i class="bi bi-check-circle me-1"></i>All ${totalRows} rows validated successfully!</span>`;
+            }
+            
+            // Build preview table
+            const thead = previewTable.querySelector('thead');
+            const tbody = previewTable.querySelector('tbody');
+            
+            thead.innerHTML = '<tr>' + headers.map(h => `<th class="small">${h}</th>`).join('') + '<th class="small">Status</th></tr>';
+            tbody.innerHTML = '';
+            
+            validRows.slice(0, 5).forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                if (item.hasError) tr.classList.add('table-danger');
+                
+                headers.forEach(h => {
+                    const td = document.createElement('td');
+                    td.className = 'small';
+                    td.textContent = item.values[h] || '';
+                    tr.appendChild(td);
+                });
+                
+                const statusTd = document.createElement('td');
+                statusTd.className = 'small';
+                if (item.hasError) {
+                    statusTd.innerHTML = '<i class="bi bi-x-circle text-danger"></i>';
+                } else {
+                    statusTd.innerHTML = '<i class="bi bi-check-circle text-success"></i>';
+                }
+                tr.appendChild(statusTd);
+                tbody.appendChild(tr);
+            });
+            
+            if (validRows.length > 5) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="${headers.length + 1}" class="text-center text-muted small">... and ${validRows.length - 5} more rows</td>`;
+                tbody.appendChild(tr);
+            }
+            
+            previewDiv.classList.remove('d-none');
+        };
+        
+        reader.readAsText(file);
+    }
+    
+    // Helper function to parse CSV line (handles quoted values)
+    function parseCSVLine(line) {
+        const values = [];
+        let current = '';
+        let inQuotes = false;
+        
+        for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"') {
+                inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+                values.push(current.trim());
+                current = '';
+            } else {
+                current += char;
+            }
+        }
+        values.push(current.trim());
+        return values;
+    }
+    
+    // Helper function to validate date
+    function isValidDate(dateStr) {
+        const date = new Date(dateStr);
+        return date instanceof Date && !isNaN(date);
+    }
+
+    function addRow() {
+        const table = document.getElementById('stocksTable').getElementsByTagName('tbody')[0];
+        const newRow = table.insertRow();
+        newRow.setAttribute('data-row-id', rowCounter++);
+        newRow.innerHTML = `
+            <td><input type="text" name="symbols" class="form-control form-control-sm stock-symbol" placeholder="e.g., AAPL"></td>
+            <td><input type="date" name="buy_dates" class="form-control form-control-sm stock-date"></td>
+            <td><input type="number" step="0.01" name="prices" class="form-control form-control-sm stock-price"></td>
+            <td><input type="number" name="quantities" class="form-control form-control-sm"></td>
+            <td><input type="text" name="sectors" class="form-control form-control-sm stock-sector"></td>
+            <td>
+                <select name="marketcaps" class="form-select form-select-sm stock-marketcap">
+                    <option value="LARGECAP">Large Cap</option>
+                    <option value="MIDCAP">Mid Cap</option>
+                    <option value="SMALLCAP">Small Cap</option>
+                </select>
+            </td>
+            <td>
+                <button type="button" class="btn btn-info btn-sm fetch-btn" onclick="fetchRowStockInfo(this)">
+                    <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+                    <i class="bi bi-download"></i>
+                </button>
+            </td>
+            <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">X</button></td>
+        `;
+    }
+
+    function removeRow(btn) {
+        const row = btn.parentNode.parentNode;
+        if (document.getElementById('stocksTable').rows.length > 2) { // Keep header + at least 1 row
+             row.parentNode.removeChild(row);
+        } else {
+            // Clear inputs if it's the last row
+            const inputs = row.getElementsByTagName('input');
+            for (let input of inputs) input.value = '';
+        }
+    }
+
+    // Auto-fetch stock info for a row
+    async function fetchRowStockInfo(btn) {
+        const row = btn.closest('tr');
+        const symbolInput = row.querySelector('.stock-symbol');
+        const dateInput = row.querySelector('.stock-date');
+        const priceInput = row.querySelector('.stock-price');
+        const sectorInput = row.querySelector('.stock-sector');
+        const marketcapSelect = row.querySelector('.stock-marketcap');
+        const spinner = btn.querySelector('.spinner-border');
+        const statusDiv = document.getElementById('fetchAllStatus');
+        
+        const symbol = symbolInput.value.trim().toUpperCase();
+        const buyDate = dateInput.value;
+        
+        if (!symbol) {
+            statusDiv.className = 'alert alert-warning small';
+            statusDiv.textContent = 'Please enter a stock symbol first.';
+            statusDiv.classList.remove('d-none');
+            return;
+        }
+        
+        // Show loading
+        spinner.classList.remove('d-none');
+        btn.disabled = true;
+        statusDiv.className = 'alert alert-info small';
+        statusDiv.textContent = `Fetching data for ${symbol}...`;
+        statusDiv.classList.remove('d-none');
+        
+        try {
+            let url = `/api/stock_info/${symbol}`;
+            if (buyDate) {
+                url += `?buy_date=${buyDate}`;
+            }
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (data.success) {
+                // Auto-fill fields
+                symbolInput.value = data.symbol;
+                if (data.price) priceInput.value = data.price;
+                if (data.sector) sectorInput.value = data.sector;
+                if (data.market_cap) marketcapSelect.value = data.market_cap;
+                
+                statusDiv.className = 'alert alert-success small';
+                let msg = `<strong>${data.name || data.symbol}</strong> - `;
+                msg += `Price: $${data.price || 'N/A'}, Sector: ${data.sector}, Cap: ${data.market_cap}`;
+                statusDiv.innerHTML = msg;
+                
+                // Highlight the row briefly
+                row.style.backgroundColor = '#d4edda';
+                setTimeout(() => { row.style.backgroundColor = ''; }, 1500);
+            } else {
+                statusDiv.className = 'alert alert-danger small';
+                statusDiv.textContent = `Error: ${data.error || 'Failed to fetch stock info'}`;
+            }
+        } catch (error) {
+            statusDiv.className = 'alert alert-danger small';
+            statusDiv.textContent = `Error: ${error.message}`;
+        } finally {
+            spinner.classList.add('d-none');
+            btn.disabled = false;
+        }
+    }
+    
+    // Auto-fetch on symbol blur
+    document.addEventListener('blur', function(e) {
+        if (e.target.classList.contains('stock-symbol') && e.target.value.trim()) {
+            const row = e.target.closest('tr');
+            const fetchBtn = row.querySelector('.fetch-btn');
+            fetchRowStockInfo(fetchBtn);
+        }
+    }, true);
+</script>
+{% endblock %}

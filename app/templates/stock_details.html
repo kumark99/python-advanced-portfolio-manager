@@ -1,0 +1,622 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/portfolio/{{ portfolio.id }}">{{ portfolio.name }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ stock.symbol }}</li>
+            </ol>
+        </nav>
+        <h2>
+            <span id="stockName">{{ stock.symbol }}</span>
+            <small class="text-muted fs-6" id="stockFullName">Loading...</small>
+            <span class="badge bg-secondary ms-2" id="stockPrice">
+                <span class="spinner-border spinner-border-sm"></span>
+            </span>
+        </h2>
+        <p class="text-muted mb-0">
+            <span class="me-3"><i class="bi bi-calendar me-1"></i>Bought: {{ stock.buy_date }}</span>
+            <span class="me-3"><i class="bi bi-tag me-1"></i>Buy Price: {{ "%.2f"|format(stock.buy_price) }}</span>
+            <span class="me-3"><i class="bi bi-box me-1"></i>Quantity: {{ stock.quantity }}</span>
+            <span><i class="bi bi-building me-1"></i>Sector: {{ stock.sector }}</span>
+        </p>
+    </div>
+</div>
+
+<!-- PNL Summary Tiles -->
+<div class="row mb-4" id="pnlTiles">
+    <div class="col-md col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-calendar-day me-1"></i>Day's PNL</div>
+                <div class="h6 mb-0 fw-bold" id="tileDayPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-calendar-month me-1"></i>Month's PNL</div>
+                <div class="h6 mb-0 fw-bold" id="tileMonthPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-calendar me-1"></i>Year's PNL</div>
+                <div class="h6 mb-0 fw-bold" id="tileYearPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-graph-up-arrow me-1"></i>Total PNL</div>
+                <div class="h6 mb-0 fw-bold" id="tileTotalPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md col-sm-4 col-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+            <div class="card-body text-white text-center py-3">
+                <div class="small text-white-50 mb-1"><i class="bi bi-rocket-takeoff me-1"></i>3M Forecast</div>
+                <div class="h6 mb-0 fw-bold" id="tileForecastPnl">
+                    <span class="spinner-border spinner-border-sm"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Price Chart -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-graph-up me-1"></i> Monthly Price & PNL Trend</span>
+                <div>
+                    <span class="badge bg-primary me-1"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Actual</span>
+                    <span class="badge bg-info me-1"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Past 3M Predicted</span>
+                    <span class="badge bg-danger"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Next 3M Forecast</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="priceChart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly PNL Table -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-table me-1"></i> Monthly PNL Change</span>
+                <span class="badge bg-secondary" id="tableLoadingBadge">
+                    <span class="spinner-border spinner-border-sm me-1"></span>Loading...
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0" id="monthlyPnlTable">
+                        <thead class="table-light">
+                            <tr id="monthHeaderRow">
+                                <th class="text-center" style="width: 150px;">Period</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="table-primary" id="actualPnlRow">
+                                <td class="fw-bold"><i class="bi bi-circle-fill text-primary me-1" style="font-size: 0.5rem;"></i> Actual Change</td>
+                            </tr>
+                            <tr class="table-info" id="backtestPnlRow">
+                                <td class="fw-bold"><i class="bi bi-circle-fill text-info me-1" style="font-size: 0.5rem;"></i> Past 3M Predicted</td>
+                            </tr>
+                            <tr class="table-danger" id="forecastPnlRow">
+                                <td class="fw-bold"><i class="bi bi-circle-fill text-danger me-1" style="font-size: 0.5rem;"></i> Forecasted Change</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analysis Cards Row -->
+<div class="row mb-4">
+    <!-- Fundamental Analysis -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-bar-chart-line me-1"></i> Fundamental Analysis
+            </div>
+            <div class="card-body" id="fundamentalsCard">
+                <div class="text-center py-4">
+                    <span class="spinner-border"></span>
+                    <p class="mt-2 text-muted">Loading fundamentals...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Technical Analysis -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-activity me-1"></i> Technical Analysis
+            </div>
+            <div class="card-body" id="technicalsCard">
+                <div class="text-center py-4">
+                    <span class="spinner-border"></span>
+                    <p class="mt-2 text-muted">Loading technicals...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- Related News -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-newspaper me-1"></i> Related News
+            </div>
+            <div class="card-body" id="newsCard" style="max-height: 400px; overflow-y: auto;">
+                <div class="text-center py-4">
+                    <span class="spinner-border"></span>
+                    <p class="mt-2 text-muted">Loading news...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Expert Recommendations -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-star me-1"></i> Expert Recommendations
+            </div>
+            <div class="card-body" id="recommendationsCard">
+                <div class="text-center py-4">
+                    <span class="spinner-border"></span>
+                    <p class="mt-2 text-muted">Loading recommendations...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- News Popup Modal -->
+<div class="modal fade" id="newsModal" tabindex="-1" aria-labelledby="newsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="newsModalLabel"><i class="bi bi-newspaper me-2"></i>News Article</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h5 id="newsModalTitle" class="mb-3"></h5>
+                <div class="d-flex gap-3 mb-3 text-muted">
+                    <span><i class="bi bi-calendar me-1"></i><span id="newsModalDate"></span></span>
+                    <span><i class="bi bi-building me-1"></i><span id="newsModalPublisher"></span></span>
+                </div>
+                <hr>
+                <p class="text-muted">Click the button below to read the full article on the publisher's website.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-lg me-1"></i>Close
+                </button>
+                <a id="newsModalLink" href="#" target="_blank" class="btn btn-primary">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Read Full Article
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plotly.js CDN -->
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+<script>
+    const symbol = "{{ stock.symbol }}";
+    const buyPrice = {{ stock.buy_price }};
+    const quantity = {{ stock.quantity }};
+    
+    async function loadStockDetails() {
+        try {
+            const response = await fetch(`/api/stock/${symbol}/details?buy_price=${buyPrice}&quantity=${quantity}`);
+            const data = await response.json();
+            
+            if (data.success) {
+                // Update header
+                document.getElementById('stockFullName').textContent = data.name;
+                document.getElementById('stockPrice').innerHTML = `${data.current_price.toLocaleString('en-IN')}`;
+                
+                // Update PNL tiles
+                const formatPnl = (pct, val) => {
+                    const sign = pct >= 0 ? '+' : '';
+                    return `${sign}${pct.toFixed(2)}%<br><small>${val.toLocaleString('en-IN', {maximumFractionDigits: 0})}</small>`;
+                };
+                
+                document.getElementById('tileDayPnl').innerHTML = formatPnl(data.tiles.day_pnl.pct, data.tiles.day_pnl.value);
+                document.getElementById('tileMonthPnl').innerHTML = formatPnl(data.tiles.month_pnl.pct, data.tiles.month_pnl.value);
+                document.getElementById('tileYearPnl').innerHTML = formatPnl(data.tiles.year_pnl.pct, data.tiles.year_pnl.value);
+                document.getElementById('tileTotalPnl').innerHTML = formatPnl(data.tiles.total_pnl.pct, data.tiles.total_pnl.value);
+                document.getElementById('tileForecastPnl').innerHTML = formatPnl(data.tiles.forecast_pnl.pct, data.tiles.forecast_pnl.value);
+                
+                // Render chart
+                renderPriceChart(data);
+                
+                // Populate table
+                populateTable(data);
+                
+                // Populate analysis cards
+                renderFundamentals(data.fundamentals);
+                renderTechnicals(data.technicals);
+                renderNews(data.news);
+                renderRecommendations(data.recommendations, data.current_price);
+            }
+        } catch (error) {
+            console.error('Error loading stock details:', error);
+        }
+    }
+    
+    function renderPriceChart(data) {
+        const isDarkTheme = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+        const bgColor = isDarkTheme ? '#212529' : '#ffffff';
+        const gridColor = isDarkTheme ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+        const textColor = isDarkTheme ? '#dee2e6' : '#212529';
+        
+        const traces = [];
+        
+        // Actual price line
+        if (data.monthly_data.length > 0) {
+            traces.push({
+                x: data.monthly_data.map(d => d.label),
+                y: data.monthly_data.map(d => d.price),
+                text: data.monthly_data.map(d => `Price: ${d.price}<br>Change: ${d.pnl_change_pct >= 0 ? '+' : ''}${d.pnl_change_pct}%`),
+                hovertemplate: '%{text}<extra></extra>',
+                name: 'Actual Price',
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#0d6efd', width: 3 },
+                marker: { size: 8 }
+            });
+        }
+        
+        // Past 3M Predicted
+        if (data.backtest_monthly.length > 0) {
+            traces.push({
+                x: data.backtest_monthly.map(d => d.label),
+                y: data.backtest_monthly.map(d => d.price),
+                text: data.backtest_monthly.map(d => `Predicted: ${d.price}<br>Change: ${d.pnl_change_pct >= 0 ? '+' : ''}${d.pnl_change_pct}%`),
+                hovertemplate: '%{text}<extra></extra>',
+                name: 'Past 3M Predicted',
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#17a2b8', width: 3, dash: 'dash' },
+                marker: { size: 8, symbol: 'diamond' }
+            });
+        }
+        
+        // Next 3M Forecast
+        if (data.forecast_monthly.length > 0 && data.monthly_data.length > 0) {
+            const lastActual = data.monthly_data[data.monthly_data.length - 1];
+            traces.push({
+                x: [lastActual.label, ...data.forecast_monthly.map(d => d.label)],
+                y: [lastActual.price, ...data.forecast_monthly.map(d => d.price)],
+                text: [
+                    `Actual: ${lastActual.price}`,
+                    ...data.forecast_monthly.map(d => `Forecast: ${d.price}<br>Change: ${d.pnl_change_pct >= 0 ? '+' : ''}${d.pnl_change_pct}%`)
+                ],
+                hovertemplate: '%{text}<extra></extra>',
+                name: 'Next 3M Forecast',
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#dc3545', width: 3, dash: 'dash' },
+                marker: { size: 8, symbol: 'star' }
+            });
+        }
+        
+        const layout = {
+            paper_bgcolor: bgColor,
+            plot_bgcolor: bgColor,
+            font: { color: textColor },
+            showlegend: true,
+            legend: { orientation: 'h', y: -0.15 },
+            margin: { l: 60, r: 30, t: 30, b: 80 },
+            xaxis: { title: 'Month', gridcolor: gridColor, tickangle: -45 },
+            yaxis: { title: 'Price', gridcolor: gridColor },
+            hovermode: 'x unified'
+        };
+        
+        Plotly.newPlot('priceChart', traces, layout, { responsive: true, displaylogo: false });
+    }
+    
+    function populateTable(data) {
+        const monthly = data.monthly_data;
+        const backtest = data.backtest_monthly;
+        const forecast = data.forecast_monthly;
+        
+        // Get last 10 actual months
+        const actualMonths = monthly.slice(-10);
+        
+        // Build headers
+        const headerRow = document.getElementById('monthHeaderRow');
+        let headerHtml = '<th class="text-center" style="width: 150px;">Period</th>';
+        
+        actualMonths.forEach((m, idx) => {
+            const isCurrentMonth = idx === actualMonths.length - 1;
+            headerHtml += `<th class="text-center${isCurrentMonth ? ' table-warning' : ''}">${m.label}${isCurrentMonth ? ' (Now)' : ''}</th>`;
+        });
+        
+        forecast.forEach(f => {
+            headerHtml += `<th class="text-center table-light text-danger">${f.label}</th>`;
+        });
+        headerRow.innerHTML = headerHtml;
+        
+        // Actual row
+        const actualRow = document.getElementById('actualPnlRow');
+        let actualHtml = '<td class="fw-bold"><i class="bi bi-circle-fill text-primary me-1" style="font-size: 0.5rem;"></i> Actual Change</td>';
+        
+        actualMonths.forEach((m, idx) => {
+            const isCurrentMonth = idx === actualMonths.length - 1;
+            const pct = m.pnl_change_pct;
+            const val = m.pnl_change_value;
+            const colorClass = pct >= 0 ? 'text-success' : 'text-danger';
+            actualHtml += `<td class="text-center${isCurrentMonth ? ' table-warning' : ''}">
+                <span class="${colorClass}">
+                    ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%<br>
+                    <small>${Math.abs(val).toLocaleString('en-IN', {maximumFractionDigits: 0})}</small>
+                </span>
+            </td>`;
+        });
+        
+        forecast.forEach(() => {
+            actualHtml += '<td class="text-center text-muted">-</td>';
+        });
+        actualRow.innerHTML = actualHtml;
+        
+        // Backtest row
+        const backtestRow = document.getElementById('backtestPnlRow');
+        let backtestHtml = '<td class="fw-bold"><i class="bi bi-circle-fill text-info me-1" style="font-size: 0.5rem;"></i> Past 3M Predicted</td>';
+        
+        const backtestStartIdx = actualMonths.length - 4;
+        actualMonths.forEach((m, idx) => {
+            const isBacktestMonth = idx >= backtestStartIdx && idx < actualMonths.length - 1;
+            const btIdx = idx - backtestStartIdx;
+            
+            if (isBacktestMonth && backtest[btIdx]) {
+                const pct = backtest[btIdx].pnl_change_pct;
+                const val = backtest[btIdx].pnl_change_value;
+                const colorClass = pct >= 0 ? 'text-success' : 'text-danger';
+                backtestHtml += `<td class="text-center">
+                    <span class="${colorClass}">
+                        ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%<br>
+                        <small>${Math.abs(val).toLocaleString('en-IN', {maximumFractionDigits: 0})}</small>
+                    </span>
+                </td>`;
+            } else {
+                backtestHtml += '<td class="text-center text-muted">-</td>';
+            }
+        });
+        
+        forecast.forEach(() => {
+            backtestHtml += '<td class="text-center text-muted">-</td>';
+        });
+        backtestRow.innerHTML = backtestHtml;
+        
+        // Forecast row
+        const forecastRow = document.getElementById('forecastPnlRow');
+        let forecastHtml = '<td class="fw-bold"><i class="bi bi-circle-fill text-danger me-1" style="font-size: 0.5rem;"></i> Forecasted Change</td>';
+        
+        actualMonths.forEach(() => {
+            forecastHtml += '<td class="text-center text-muted">-</td>';
+        });
+        
+        forecast.forEach(f => {
+            const pct = f.pnl_change_pct;
+            const val = f.pnl_change_value;
+            const colorClass = pct >= 0 ? 'text-success' : 'text-danger';
+            forecastHtml += `<td class="text-center table-light">
+                <span class="${colorClass}">
+                    ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%<br>
+                    <small>${Math.abs(val).toLocaleString('en-IN', {maximumFractionDigits: 0})}</small>
+                </span>
+            </td>`;
+        });
+        forecastRow.innerHTML = forecastHtml;
+        
+        document.getElementById('tableLoadingBadge').classList.add('d-none');
+    }
+    
+    function renderFundamentals(f) {
+        const card = document.getElementById('fundamentalsCard');
+        card.innerHTML = `
+            <div class="row">
+                <div class="col-6">
+                    <table class="table table-sm mb-0">
+                        <tr><td class="text-muted">Market Cap</td><td class="fw-bold">${f.market_cap_formatted}</td></tr>
+                        <tr><td class="text-muted">P/E Ratio</td><td class="fw-bold">${f.pe_ratio || 'N/A'}</td></tr>
+                        <tr><td class="text-muted">Forward P/E</td><td class="fw-bold">${f.forward_pe || 'N/A'}</td></tr>
+                        <tr><td class="text-muted">PEG Ratio</td><td class="fw-bold">${f.peg_ratio || 'N/A'}</td></tr>
+                        <tr><td class="text-muted">Price/Book</td><td class="fw-bold">${f.price_to_book || 'N/A'}</td></tr>
+                        <tr><td class="text-muted">EPS</td><td class="fw-bold">${f.eps || 'N/A'}</td></tr>
+                        <tr><td class="text-muted">Dividend Yield</td><td class="fw-bold">${f.dividend_yield}%</td></tr>
+                    </table>
+                </div>
+                <div class="col-6">
+                    <table class="table table-sm mb-0">
+                        <tr><td class="text-muted">52W High</td><td class="fw-bold text-success">${f['52_week_high']}</td></tr>
+                        <tr><td class="text-muted">52W Low</td><td class="fw-bold text-danger">${f['52_week_low']}</td></tr>
+                        <tr><td class="text-muted">Beta</td><td class="fw-bold">${f.beta}</td></tr>
+                        <tr><td class="text-muted">Profit Margin</td><td class="fw-bold">${f.profit_margin}%</td></tr>
+                        <tr><td class="text-muted">ROE</td><td class="fw-bold">${f.return_on_equity}%</td></tr>
+                        <tr><td class="text-muted">D/E Ratio</td><td class="fw-bold">${f.debt_to_equity}</td></tr>
+                        <tr><td class="text-muted">Sector</td><td class="fw-bold">${f.sector}</td></tr>
+                    </table>
+                </div>
+            </div>
+        `;
+    }
+    
+    function renderTechnicals(t) {
+        const card = document.getElementById('technicalsCard');
+        
+        if (!t || Object.keys(t).length === 0) {
+            card.innerHTML = '<p class="text-muted text-center">Technical data not available</p>';
+            return;
+        }
+        
+        const rsiColor = t.rsi > 70 ? 'text-danger' : (t.rsi < 30 ? 'text-success' : 'text-warning');
+        const macdColor = t.macd_trend === 'Bullish' ? 'text-success' : 'text-danger';
+        
+        card.innerHTML = `
+            <div class="row">
+                <div class="col-6">
+                    <h6 class="text-muted mb-2">Moving Averages</h6>
+                    <table class="table table-sm mb-3">
+                        <tr><td class="text-muted">SMA 20</td><td class="fw-bold">${t.sma_20} <small class="${t.price_vs_sma20 === 'Above' ? 'text-success' : 'text-danger'}">(${t.price_vs_sma20})</small></td></tr>
+                        <tr><td class="text-muted">SMA 50</td><td class="fw-bold">${t.sma_50} <small class="${t.price_vs_sma50 === 'Above' ? 'text-success' : 'text-danger'}">(${t.price_vs_sma50})</small></td></tr>
+                        <tr><td class="text-muted">SMA 200</td><td class="fw-bold">${t.sma_200 || 'N/A'}</td></tr>
+                    </table>
+                    <h6 class="text-muted mb-2">Support/Resistance</h6>
+                    <table class="table table-sm mb-0">
+                        <tr><td class="text-muted">Support</td><td class="fw-bold text-success">${t.support}</td></tr>
+                        <tr><td class="text-muted">Resistance</td><td class="fw-bold text-danger">${t.resistance}</td></tr>
+                    </table>
+                </div>
+                <div class="col-6">
+                    <h6 class="text-muted mb-2">Indicators</h6>
+                    <table class="table table-sm mb-3">
+                        <tr><td class="text-muted">RSI (14)</td><td class="fw-bold ${rsiColor}">${t.rsi} <small>(${t.rsi_signal})</small></td></tr>
+                        <tr><td class="text-muted">MACD</td><td class="fw-bold">${t.macd}</td></tr>
+                        <tr><td class="text-muted">MACD Signal</td><td class="fw-bold ${macdColor}">${t.macd_signal} <small>(${t.macd_trend})</small></td></tr>
+                        <tr><td class="text-muted">Volatility</td><td class="fw-bold">${t.volatility}%</td></tr>
+                    </table>
+                    <div class="mt-3">
+                        <span class="badge ${t.macd_trend === 'Bullish' ? 'bg-success' : 'bg-danger'} me-1">
+                            <i class="bi bi-${t.macd_trend === 'Bullish' ? 'arrow-up' : 'arrow-down'} me-1"></i>${t.macd_trend}
+                        </span>
+                        <span class="badge ${rsiColor.replace('text-', 'bg-')}">
+                            RSI: ${t.rsi_signal}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    function renderNews(news) {
+        const card = document.getElementById('newsCard');
+        
+        if (!news || news.length === 0) {
+            card.innerHTML = '<p class="text-muted text-center">No recent news available</p>';
+            return;
+        }
+        
+        // Store news data for popup
+        window.newsData = news;
+        
+        let html = '<div class="list-group list-group-flush">';
+        news.forEach((item, index) => {
+            html += `
+                <a href="javascript:void(0)" onclick="showNewsPopup(${index})" class="list-group-item list-group-item-action">
+                    <h6 class="mb-1 text-primary">${item.title}</h6>
+                    <small class="text-muted">
+                        <i class="bi bi-calendar me-1"></i>${item.published}
+                    </small>
+                </a>
+            `;
+        });
+        html += '</div>';
+        card.innerHTML = html;
+    }
+    
+    function showNewsPopup(index) {
+        const item = window.newsData[index];
+        document.getElementById('newsModalTitle').textContent = item.title;
+        document.getElementById('newsModalDate').textContent = item.published;
+        document.getElementById('newsModalPublisher').textContent = item.publisher;
+        document.getElementById('newsModalLink').href = item.link;
+        
+        const modal = new bootstrap.Modal(document.getElementById('newsModal'));
+        modal.show();
+    }
+    
+    function renderRecommendations(r, currentPrice) {
+        const card = document.getElementById('recommendationsCard');
+        
+        const recBadge = {
+            'buy': 'bg-success',
+            'strong_buy': 'bg-success',
+            'hold': 'bg-warning',
+            'sell': 'bg-danger',
+            'strong_sell': 'bg-danger'
+        };
+        
+        const badgeClass = recBadge[r.recommendation] || 'bg-secondary';
+        const upsideColor = r.upside_pct >= 0 ? 'text-success' : 'text-danger';
+        
+        card.innerHTML = `
+            <div class="text-center mb-3">
+                <span class="badge ${badgeClass} fs-5 px-4 py-2">
+                    ${(r.recommendation || 'N/A').toUpperCase().replace('_', ' ')}
+                </span>
+                <p class="text-muted mt-2 mb-0">Based on ${r.num_analysts} analyst(s)</p>
+            </div>
+            
+            <div class="row text-center mb-3">
+                <div class="col-4">
+                    <div class="small text-muted">Target Low</div>
+                    <div class="fw-bold text-danger">${r.target_low}</div>
+                </div>
+                <div class="col-4">
+                    <div class="small text-muted">Target Mean</div>
+                    <div class="fw-bold text-primary fs-5">${r.target_mean}</div>
+                </div>
+                <div class="col-4">
+                    <div class="small text-muted">Target High</div>
+                    <div class="fw-bold text-success">${r.target_high}</div>
+                </div>
+            </div>
+            
+            <div class="text-center">
+                <div class="small text-muted">Potential Upside/Downside</div>
+                <div class="fs-4 fw-bold ${upsideColor}">
+                    ${r.upside_pct >= 0 ? '+' : ''}${r.upside_pct}%
+                </div>
+                <small class="text-muted">from current price of ${currentPrice}</small>
+            </div>
+            
+            <div class="progress mt-3" style="height: 20px;">
+                <div class="progress-bar bg-danger" style="width: ${Math.min(currentPrice / r.target_high * 100, 100)}%">
+                    Current
+                </div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>${r.target_low}</span>
+                <span>${r.target_high}</span>
+            </div>
+        `;
+    }
+    
+    // Load on page ready
+    document.addEventListener('DOMContentLoaded', loadStockDetails);
+</script>
+{% endblock %}
