@@ -165,7 +165,7 @@ python-stock-portfolio-manager/
 
 ## Recent Updates
 
-### Version 3.0 (December 2024)
+### Version 3.0 (December 2025)
 - **Stock Details Page**: New comprehensive stock analysis page accessible by clicking stock symbols
   - PNL tiles for day/month/year/total changes with 3-month forecast
   - Interactive Plotly price chart with historical, backtest, and forecast data
